@@ -1,19 +1,19 @@
-"""Unit tests for the emotion detection function."""
+"""Unit tests for the EmotionDetection package."""
 
 import unittest
 from unittest.mock import Mock, patch
 
-from emotion_detection import emotion_detector
+from EmotionDetection import emotion_detector
 
 
 class TestEmotionDetector(unittest.TestCase):
-    """Test successful analysis and invalid input handling."""
+    """Verify emotion scores and error handling."""
 
-    @patch("emotion_detection.requests.post")
-    def test_dominant_joy(self, mock_post):
-        mock_response = Mock()
-        mock_response.status_code = 200
-        mock_response.json.return_value = {
+    @patch("EmotionDetection.emotion_detection.requests.post")
+    def test_dominant_joy_and_all_scores(self, mock_post):
+        response = Mock()
+        response.status_code = 200
+        response.json.return_value = {
             "emotionPredictions": [{
                 "emotion": {
                     "anger": 0.01,
@@ -24,23 +24,47 @@ class TestEmotionDetector(unittest.TestCase):
                 }
             }]
         }
-        mock_post.return_value = mock_response
+        mock_post.return_value = response
 
         result = emotion_detector("I am so happy I am doing this")
+
         self.assertEqual(result["dominant_emotion"], "joy")
-        self.assertEqual(result["joy"], 0.90)
+        self.assertEqual(
+            set(result),
+            {"anger", "disgust", "fear", "joy", "sadness", "dominant_emotion"}
+        )
 
-    @patch("emotion_detection.requests.post")
-    def test_http_400(self, mock_post):
-        mock_response = Mock()
-        mock_response.status_code = 400
-        mock_post.return_value = mock_response
+    @patch("EmotionDetection.emotion_detection.requests.post")
+    def test_dominant_anger(self, mock_post):
+        response = Mock()
+        response.status_code = 200
+        response.json.return_value = {
+            "emotionPredictions": [{
+                "emotion": {
+                    "anger": 0.91,
+                    "disgust": 0.01,
+                    "fear": 0.02,
+                    "joy": 0.03,
+                    "sadness": 0.03,
+                }
+            }]
+        }
+        mock_post.return_value = response
 
-        result = emotion_detector("invalid input")
+        result = emotion_detector("I hate working long hours")
+        self.assertEqual(result["dominant_emotion"], "anger")
+
+    @patch("EmotionDetection.emotion_detection.requests.post")
+    def test_bad_request_returns_none_values(self, mock_post):
+        response = Mock()
+        response.status_code = 400
+        mock_post.return_value = response
+
+        result = emotion_detector("invalid text")
         self.assertIsNone(result["dominant_emotion"])
         self.assertIsNone(result["anger"])
 
-    def test_blank_text(self):
+    def test_blank_text_returns_none_values(self):
         result = emotion_detector("   ")
         self.assertIsNone(result["dominant_emotion"])
         self.assertIsNone(result["joy"])
